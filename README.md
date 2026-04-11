@@ -1,37 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## プロダクト概要
 
-## Getting Started
+空いている日時を可視化するツール。
+LINKを踏んだ人が、空いてる日時を予約できる。
+また、予約される側の機能として、
+とある日時に募集の公開や
+なお、予約者の名前や内容は公開されないようにする。
 
-First, run the development server:
+## 開発手順
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Supabaseセットアップ
+2. 環境変数設定
+3. Supabase接続
+4. 認証（ログイン）
+5. DB設計
+6. RLS設定
+7. 予約機能実装
+8. デプロイ（Vercel）
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supabaseセットアップ
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 用途
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+DB・認証・RLSをコードで管理できるようにするためのツール。
+CLIなしだと、テーブル作成、RLSをポチポチ行い、変更履歴は残らない。また、チーム共有するとなった場合、ローカルでは難しく、属人化、再現不能である。
 
-## Learn More
+### 注意点
 
-To learn more about Next.js, take a look at the following resources:
+#### CLIを使うべきか提供されているDocker Composeのどちらかを使うべきか
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- CLIを使うべき場合
+  ローカル開発用にSupabaseを手は役再現しつつ、マイグレーションや設定をプロジェクトに紐づけて管理すための構成
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- 提供されているDocker Composeを使うべき場合
+  Superbase自体を自社サーバーや自分のクラウド上で継続的に自己ホストしたいとき。
+  ※開発用の代替えではなく、運用方式の選択
 
-## Deploy on Vercel
+### CLIコマンド
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+初期化
+`npx supabase init`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-"# schedify" 
+起動
+`npx supabase start`
+
+停止
+`npx supabase stop`
+
+※ Docker Desktopを起動している必要あり
+※ 公式ドキュメントでは`supabase stop`と先頭にsupabaseが書かれているが、グローバルインストールされていなければ、実行できない。その場合npxを先頭につける。
+
+公式DOC
+https://supabase.com/docs/guides/local-development/cli/getting-started?queryGroups=platform&platform=npm
