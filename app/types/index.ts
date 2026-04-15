@@ -1,5 +1,23 @@
 export type SlotStatus = "available" | "unavailable" | "booked";
 
+/** 予約の媒体 */
+export type Medium = "discord" | "line_call" | "visit";
+
+export const MEDIUM_LABELS: Record<Medium, string> = {
+  discord: "Discord",
+  line_call: "LINE電話",
+  visit: "遊びにくる",
+};
+
+/** 予約詳細（オーナーのみ参照） */
+export type Booking = {
+  id: string;
+  name: string;
+  notes: string | null;
+  medium: Medium | null;
+  created_at: string;
+};
+
 /** カレンダーの1時間スロット */
 export type Slot = {
   id: string;
@@ -10,11 +28,8 @@ export type Slot = {
   status: SlotStatus;
   /** オーナーのみ参照する予約件数 */
   bookingCount?: number;
-};
-
-/** 予約者が送信するリクエスト */
-export type BookingRequest = {
-  slotIds: string[];
+  /** オーナーのみ参照する予約詳細（status="booked"のときのみ存在） */
+  booking?: Booking;
 };
 
 /** 週ナビゲーション用の日付範囲 */

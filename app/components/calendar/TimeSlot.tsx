@@ -1,37 +1,40 @@
 "use client";
 
-import type { Slot, SlotStatus } from "@/app/types";
+import type { Slot } from "@/app/types";
 
 type Props = {
   slot: Slot;
-  /** "owner" : クリックでステータス切り替え / "booking" : 複数選択 */
+  /** "owner" : クリックでステータス切り替え or 詳細表示 / "booking" : 複数選択 */
   mode: "owner" | "booking";
   isSelected?: boolean;
   onClick?: (slot: Slot) => void;
 };
 
-const statusStyles: Record<SlotStatus, string> = {
-  available: "bg-green-100 hover:bg-green-200 border-green-300 cursor-pointer",
-  unavailable: "bg-gray-100 border-gray-200 cursor-default",
-  booked: "bg-blue-100 border-blue-200 cursor-default",
-};
-
-const ownerUnavailableStyle =
-  "bg-gray-100 hover:bg-gray-200 border-gray-300 cursor-pointer";
+function getStyle(slot: Slot, mode: "owner" | "booking"): string {
+  if (mode === "owner") {
+    switch (slot.status) {
+      case "available":
+        return "bg-green-100 hover:bg-green-200 border-green-300 cursor-pointer";
+      case "unavailable":
+        return "bg-gray-100 hover:bg-gray-200 border-gray-300 cursor-pointer";
+      case "booked":
+        return "bg-blue-100 hover:bg-blue-200 border-blue-300 cursor-pointer";
+    }
+  }
+  // booking mode
+  switch (slot.status) {
+    case "available":
+      return "bg-green-100 hover:bg-green-200 border-green-300 cursor-pointer";
+    case "unavailable":
+      return "bg-gray-100 border-gray-200 cursor-default";
+    case "booked":
+      return "bg-gray-100 border-gray-200 cursor-default";
+  }
+}
 
 export function TimeSlot({ slot, mode, isSelected = false, onClick }: Props) {
   const isClickable =
     mode === "owner" || (mode === "booking" && slot.status === "available");
-
-  // オーナーモードでは unavailable もクリックして戻せる
-  const styleKey =
-    mode === "owner" && slot.status === "unavailable"
-      ? null
-      : slot.status;
-
-  const baseStyle = styleKey
-    ? statusStyles[styleKey]
-    : ownerUnavailableStyle;
 
   return (
     <div
@@ -46,7 +49,7 @@ export function TimeSlot({ slot, mode, isSelected = false, onClick }: Props) {
       className={`
         h-10 border rounded-sm text-xs flex items-center justify-center
         select-none transition-colors
-        ${baseStyle}
+        ${getStyle(slot, mode)}
         ${isSelected ? "ring-2 ring-blue-500 ring-offset-1" : ""}
       `}
     >
