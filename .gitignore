@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# シークレット情報
+memo/secret_data/
+
 # vercel
 .vercel
 

@@ -18,15 +18,15 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
+            request.cookies.set(name, value),
           );
           supabaseResponse = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
+            supabaseResponse.cookies.set(name, value, options),
           );
         },
       },
-    }
+    },
   );
 
   // セッションを更新（JWTのリフレッシュ）
@@ -34,10 +34,28 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // 未ログインで /dashboard にアクセスしたらログイン画面へリダイレクト
-  if (!user && request.nextUrl.pathname.startsWith("/dashboard")) {
+  const { pathname } = request.nextUrl;
+
+  // /dashboard: 未ログインなら /login へ
+  if (!user && pathname.startsWith("/dashboard")) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
+
+  // /book/[id]: 未ログインなら /auth/login へ（元のURLをredirectパラメータとして渡す）
+  if (!user && pathname.startsWith("/book/")) {
+    const url = request.nextUrl.clone();
+    const redirect = encodeURIComponent(pathname);
+    url.pathname = "/auth/login";
+    url.search = `?next=${redirect}`;
+    return NextResponse.redirect(url);
+  }
+
+  // /setup/nickname: 未ログインなら /auth/login へ
+  if (!user && pathname.startsWith("/setup/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/login";
     return NextResponse.redirect(url);
   }
 

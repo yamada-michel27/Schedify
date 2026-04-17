@@ -8,9 +8,11 @@ import { Button } from "@/app/components/ui/Button";
 
 type Props = {
   slots: Slot[];
+  /** ログイン中の予約者のニックネーム（予約フォームに表示） */
+  nickname: string;
 };
 
-export function BookingCalendar({ slots }: Props) {
+export function BookingCalendar({ slots, nickname }: Props) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
@@ -77,6 +79,7 @@ export function BookingCalendar({ slots }: Props) {
       <BookingModal
         isOpen={isModalOpen}
         selectedSlots={selectedSlots}
+        nickname={nickname}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleSuccess}
       />

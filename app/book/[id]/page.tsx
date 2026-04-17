@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BookingCalendar } from "@/app/components/booking/BookingCalendar";
 import type { Slot } from "@/app/types";
 
@@ -11,6 +11,12 @@ export default async function BookPage({ params }: Props) {
   const { id } = await params;
   const supabase = await createClient();
 
+  // 認証チェック（middlewareのバックアップ）
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect(`/auth/login?next=${encodeURIComponent(`/book/${id}`)}`);
+
   // オーナーの存在確認
   const { data: owner } = await supabase
     .from("owners")
@@ -19,6 +25,20 @@ export default async function BookPage({ params }: Props) {
     .single();
 
   if (!owner) notFound();
+
+  // オーナー本人はこのページで予約不可
+  if (user.id === owner.id) redirect("/dashboard");
+
+  // visitorsレコードの確認（ニックネーム設定済みか）
+  const { data: visitor } = await supabase
+    .from("visitors")
+    .select("nickname")
+    .eq("id", user.id)
+    .single();
+
+  if (!visitor) {
+    redirect(`/setup/nickname?next=${encodeURIComponent(`/book/${id}`)}`);
+  }
 
   // 公開中のスロットのみ取得
   const { data: slots, error } = await supabase
@@ -46,10 +66,13 @@ export default async function BookPage({ params }: Props) {
       </header>
 
       <main className="flex-1 p-6">
-        <p className="mb-4 text-sm text-gray-600">
+        <p className="mb-1 text-sm text-gray-600">
           予約したい時間帯をクリックして選択し、「予約する」ボタンを押してください。
         </p>
-        <BookingCalendar slots={normalizedSlots} />
+        <p className="mb-4 text-xs text-gray-400">
+          予約者名：{visitor.nickname}
+        </p>
+        <BookingCalendar slots={normalizedSlots} nickname={visitor.nickname} />
       </main>
     </div>
   );

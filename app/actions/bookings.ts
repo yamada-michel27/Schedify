@@ -7,19 +7,32 @@ import type { Medium } from "@/app/types";
 /** 予約者：スロットを予約する */
 export async function createBooking(
   slotIds: string[],
-  name: string,
   notes: string | null,
   medium: Medium | null,
 ) {
   if (slotIds.length === 0) throw new Error("スロットを選択してください");
-  if (!name.trim()) throw new Error("名前を入力してください");
 
   const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  // サーバー側でニックネームを取得（クライアントから受け取らない）
+  const { data: visitor } = await supabase
+    .from("visitors")
+    .select("nickname")
+    .eq("id", user.id)
+    .single();
+
+  if (!visitor) throw new Error("プロフィール設定が完了していません");
 
   const { error } = await supabase.from("bookings").insert(
     slotIds.map((slotId) => ({
       slot_id: slotId,
-      name: name.trim(),
+      visitor_id: user.id,
+      name: visitor.nickname,
       notes: notes?.trim() || null,
       medium: medium || null,
     })),

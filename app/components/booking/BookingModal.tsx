@@ -10,6 +10,8 @@ import { MEDIUM_LABELS } from "@/app/types";
 type Props = {
   isOpen: boolean;
   selectedSlots: Slot[];
+  /** ログイン中の予約者のニックネーム */
+  nickname: string;
   onClose: () => void;
   onSuccess: () => void;
 };
@@ -27,16 +29,14 @@ const MEDIUM_OPTIONS: { value: Medium; label: string }[] = [
   { value: "visit", label: MEDIUM_LABELS.visit },
 ];
 
-export function BookingModal({ isOpen, selectedSlots, onClose, onSuccess }: Props) {
+export function BookingModal({ isOpen, selectedSlots, nickname, onClose, onSuccess }: Props) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
   const [medium, setMedium] = useState<Medium | "">("");
 
   const handleClose = () => {
     if (isPending) return;
-    setName("");
     setNotes("");
     setMedium("");
     setError(null);
@@ -44,20 +44,14 @@ export function BookingModal({ isOpen, selectedSlots, onClose, onSuccess }: Prop
   };
 
   const handleConfirm = () => {
-    if (!name.trim()) {
-      setError("名前を入力してください");
-      return;
-    }
     setError(null);
     startTransition(async () => {
       try {
         await createBooking(
           selectedSlots.map((s) => s.id),
-          name,
           notes || null,
           medium || null,
         );
-        setName("");
         setNotes("");
         setMedium("");
         onSuccess();
@@ -82,21 +76,10 @@ export function BookingModal({ isOpen, selectedSlots, onClose, onSuccess }: Prop
           </ul>
         </div>
 
-        {/* 名前（必須） */}
+        {/* 予約者名（変更不可） */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            名前 <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="例: 山田太郎"
-            disabled={isPending}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm
-              focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-              disabled:bg-gray-50 disabled:text-gray-500"
-          />
+          <p className="text-xs text-gray-500 mb-0.5">予約者名</p>
+          <p className="text-sm font-medium text-gray-800">{nickname}</p>
         </div>
 
         {/* 内容（任意） */}
