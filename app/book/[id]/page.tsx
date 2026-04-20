@@ -60,9 +60,17 @@ export default async function BookPage({ params }: Props) {
 
   return (
     <div className="flex flex-col min-h-full">
-      <header className="border-b bg-white px-6 py-3">
-        <h1 className="text-lg font-semibold text-gray-900">Schedify</h1>
-        <p className="text-sm text-gray-500">{owner.name} の予約ページ</p>
+      <header className="flex items-center justify-between border-b bg-white px-6 py-3">
+        <div>
+          <h1 className="text-lg font-semibold text-gray-900">Schedify</h1>
+          <p className="text-sm text-gray-500">{owner.name} の予約ページ</p>
+        </div>
+        <div className="text-right">
+          <p className="text-sm font-medium text-gray-800">
+            {visitor.nickname}
+          </p>
+          <p className="text-xs text-gray-500">{user.email}</p>
+        </div>
       </header>
 
       <main className="flex-1 p-6">

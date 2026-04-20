@@ -77,11 +77,21 @@ export default async function DashboardPage() {
       {/* ナビゲーションバー */}
       <header className="flex items-center justify-between border-b bg-white px-6 py-3">
         <h1 className="text-lg font-semibold text-gray-900">Schedify</h1>
-        <form action={logout}>
-          <Button type="submit" variant="ghost">
-            ログアウト
-          </Button>
-        </form>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <p className="text-sm font-medium text-gray-800">
+              {user.user_metadata?.full_name ?? user.email}
+            </p>
+            {user.user_metadata?.full_name && (
+              <p className="text-xs text-gray-500">{user.email}</p>
+            )}
+          </div>
+          <form action={logout}>
+            <Button type="submit" variant="ghost">
+              ログアウト
+            </Button>
+          </form>
+        </div>
       </header>
 
       {/* メインコンテンツ */}
