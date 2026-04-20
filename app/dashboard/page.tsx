@@ -1,9 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { OwnerCalendar } from "@/app/components/owner/OwnerCalendar";
 import { Button } from "@/app/components/ui/Button";
-import { CopyUrlButton } from "@/app/components/ui/CopyUrlButton";
 import { logout } from "@/app/actions/auth";
 import type { Booking, Medium, Slot } from "@/app/types";
 
@@ -15,13 +13,6 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-
-  // オーナー情報を取得（予約URL用のpublic_idが必要）
-  const { data: owner } = await supabase
-    .from("owners")
-    .select("public_id")
-    .eq("id", user.id)
-    .single();
 
   // スロット一覧を予約詳細付きで取得
   const { data: slots, error } = await supabase
@@ -64,14 +55,6 @@ export default async function DashboardPage() {
     };
   });
 
-  // 予約URLの組み立て（サーバーサイドでoriginを取得）
-  const headerList = await headers();
-  const host = headerList.get("host") ?? "localhost:3000";
-  const protocol = host.startsWith("localhost") ? "http" : "https";
-  const bookingUrl = owner
-    ? `${protocol}://${host}/book/${owner.public_id}`
-    : null;
-
   return (
     <div className="flex flex-col min-h-full">
       {/* ナビゲーションバー */}
@@ -96,17 +79,6 @@ export default async function DashboardPage() {
 
       {/* メインコンテンツ */}
       <main className="flex-1 p-6">
-        {/* 予約URL */}
-        {bookingUrl && (
-          <div className="mb-5 rounded-md border border-gray-200 bg-gray-50 px-4 py-3 flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-xs text-gray-500 mb-0.5">予約ページのURL</p>
-              <p className="text-sm font-mono text-gray-800 truncate">{bookingUrl}</p>
-            </div>
-            <CopyUrlButton url={bookingUrl} />
-          </div>
-        )}
-
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-medium text-gray-700">スロット管理</h2>
           <div className="flex items-center gap-4 text-xs text-gray-500">
