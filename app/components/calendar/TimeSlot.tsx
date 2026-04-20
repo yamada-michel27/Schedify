@@ -28,7 +28,7 @@ function getStyle(slot: Slot, mode: "owner" | "booking"): string {
     case "unavailable":
       return "bg-gray-100 border-gray-200 cursor-default";
     case "booked":
-      return "bg-gray-100 border-gray-200 cursor-default";
+      return "bg-red-100 border-red-200 cursor-default";
   }
 }
 
@@ -61,6 +61,11 @@ export function TimeSlot({ slot, mode, isSelected = false, onClick }: Props) {
       {/* 予約者：選択中を表示 */}
       {mode === "booking" && isSelected && (
         <span className="font-medium text-blue-700">✓</span>
+      )}
+
+      {/* 予約者：予約済みを表示 */}
+      {mode === "booking" && slot.status === "booked" && (
+        <span className="font-medium text-red-400">×</span>
       )}
     </div>
   );

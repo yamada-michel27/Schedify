@@ -41,12 +41,12 @@ export default async function BookPage({ params }: Props) {
     redirect(`/setup/nickname?next=${encodeURIComponent(`/book/${id}`)}`);
   }
 
-  // 公開中のスロットのみ取得
+  // available（予約可）と booked（予約済み）を取得。unavailable（オーナーブロック）は除外
   const { data: slots, error } = await supabase
     .from("slots")
     .select("id, date, hour, status")
     .eq("owner_id", owner.id)
-    .eq("status", "available")
+    .in("status", ["available", "booked"])
     .order("date")
     .order("hour");
 
