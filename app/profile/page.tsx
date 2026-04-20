@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ProfileForm } from "./ProfileForm";
+import { MyBookings } from "./MyBookings";
+import { getMyBookings } from "@/app/actions/bookings";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -33,6 +35,8 @@ export default async function ProfilePage() {
 
   if (!visitor) redirect("/setup/nickname");
 
+  const bookings = await getMyBookings();
+
   return (
     <div className="flex flex-col min-h-full">
       <header className="flex items-center justify-between border-b bg-white px-6 py-3">
@@ -57,6 +61,8 @@ export default async function ProfilePage() {
           </div>
 
           <ProfileForm nickname={visitor.nickname} email={user.email ?? ""} />
+          <hr className="border-gray-100" />
+          <MyBookings bookings={bookings} />
         </div>
       </main>
     </div>

@@ -88,6 +88,9 @@ export default async function BookPage({ params }: Props) {
           予約者名：{visitor.nickname}
         </p>
         <BookingCalendar slots={normalizedSlots} nickname={visitor.nickname} bookingPagePath={`/book/${id}`} />
+        <p className="mt-4 text-xs text-gray-400">
+          ※ オーナーは予約を勝手に削除する可能性があります
+        </p>
       </main>
     </div>
   );

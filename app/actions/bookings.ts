@@ -48,6 +48,43 @@ export async function createBooking(
   revalidatePath("/book/[id]", "page");
 }
 
+export type MyBooking = {
+  id: string;
+  notes: string | null;
+  medium: string | null;
+  created_at: string;
+  slot: {
+    date: string;
+    hour: number;
+  };
+};
+
+/** visitor：自分の予約一覧を取得 */
+export async function getMyBookings(): Promise<MyBooking[]> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("id, notes, medium, created_at, slots(date, hour)")
+    .eq("visitor_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error || !data) return [];
+
+  return data.map((b) => ({
+    id: b.id,
+    notes: b.notes,
+    medium: b.medium,
+    created_at: b.created_at,
+    slot: Array.isArray(b.slots) ? b.slots[0] : (b.slots as { date: string; hour: number }),
+  }));
+}
+
 /** オーナー：予約を取り消す */
 export async function cancelBooking(bookingId: string) {
   const supabase = await createClient();
@@ -65,4 +102,24 @@ export async function cancelBooking(bookingId: string) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard");
+}
+
+/** visitor：自分の予約をキャンセルする */
+export async function cancelMyBooking(bookingId: string) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const { error } = await supabase
+    .from("bookings")
+    .delete()
+    .eq("id", bookingId)
+    .eq("visitor_id", user.id);
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/profile");
 }
