@@ -21,5 +21,16 @@ export async function setupNickname(nickname: string, next: string) {
 
   if (error) throw new Error(error.message);
 
-  redirect(next || "/");
+  // nextが/book/で始まる場合のみ使用、それ以外はオーナーの予約ページへ
+  let destination = next?.startsWith("/book/") ? next : null;
+  if (!destination) {
+    const { data: owner } = await supabase
+      .from("owners")
+      .select("public_id")
+      .limit(1)
+      .single();
+    destination = owner ? `/book/${owner.public_id}` : "/";
+  }
+
+  redirect(destination);
 }

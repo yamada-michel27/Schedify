@@ -6,10 +6,10 @@ export default function LoginPage() {
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900">Schedify</h1>
-          <p className="mt-1 text-sm text-gray-500">オーナーとしてログイン</p>
+          <p className="mt-1 text-sm text-gray-500">Googleアカウントでサインイン</p>
         </div>
         <div className="rounded-lg bg-white p-6 shadow">
-          <GoogleLoginButton next="/dashboard" />
+          <GoogleLoginButton next="/" />
         </div>
       </div>
     </div>

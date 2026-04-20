@@ -1,7 +1,6 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse, type NextRequest } from "next/server";
-import { cookies } from "next/headers";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -12,7 +11,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/auth/login?error=missing_code", request.url));
   }
 
-  const cookieStore = await cookies();
+  // セッションCookieをリダイレクトレスポンスに乗せるため、一時配列で受け取る
+  const cookiesToSet: { name: string; value: string; options: CookieOptions }[] = [];
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -20,12 +20,10 @@ export async function GET(request: NextRequest) {
     {
       cookies: {
         getAll() {
-          return cookieStore.getAll();
+          return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
-          });
+        setAll(cookies) {
+          cookiesToSet.push(...cookies);
         },
       },
     },
@@ -37,23 +35,38 @@ export async function GET(request: NextRequest) {
   } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error || !user) {
+    console.error("[callback] exchangeCodeForSession error:", error?.message);
     return NextResponse.redirect(new URL("/auth/login?error=auth_failed", request.url));
   }
 
+  console.log("[callback] user.email:", user.email);
+
+  console.log("[callback] cookiesToSet count:", cookiesToSet.length, cookiesToSet.map(c => c.name));
+
+  // Cookieをセットしたリダイレクトレスポンスを返すヘルパー
+  function redirectWithCookies(url: URL) {
+    const res = NextResponse.redirect(url);
+    for (const { name, value, options } of cookiesToSet) {
+      res.cookies.set(name, value, options);
+    }
+    console.log("[callback] response cookies:", res.cookies.getAll().map(c => c.name));
+    return res;
+  }
+
+  const admin = createAdminClient();
   const ownerEmail = process.env.OWNER_GOOGLE_EMAIL;
 
-  // ===== オーナーの場合 =====
-  if (user.email === ownerEmail) {
-    const admin = createAdminClient();
+  const isOwnerByEmail = ownerEmail && user.email === ownerEmail;
+  const { data: existingOwner } = await admin
+    .from("owners")
+    .select("id")
+    .eq("id", user.id)
+    .single();
 
-    // ownersレコードがなければ作成（初回ログイン時のみ）
-    const { data: existing } = await admin
-      .from("owners")
-      .select("id")
-      .eq("id", user.id)
-      .single();
+  console.log("[callback] isOwnerByEmail:", isOwnerByEmail, "existingOwner:", !!existingOwner);
 
-    if (!existing) {
+  if (isOwnerByEmail || existingOwner) {
+    if (!existingOwner) {
       const name =
         (user.user_metadata?.full_name as string | undefined) ??
         user.email!.split("@")[0];
@@ -71,7 +84,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    return NextResponse.redirect(new URL("/dashboard", origin));
+    return redirectWithCookies(new URL("/dashboard", origin));
   }
 
   // ===== 予約者の場合 =====
@@ -81,13 +94,22 @@ export async function GET(request: NextRequest) {
     .eq("id", user.id)
     .single();
 
+  const { data: owner } = await admin
+    .from("owners")
+    .select("public_id")
+    .limit(1)
+    .single();
+
+  const bookUrl = owner ? `/book/${owner.public_id}` : "/";
+  const visitorNext = next.startsWith("/book/") ? next : bookUrl;
+
+  console.log("[callback] visitor:", !!visitor, "bookUrl:", bookUrl, "visitorNext:", visitorNext);
+
   if (!visitor) {
-    // 初回ログイン → ニックネーム設定へ
     const setupUrl = new URL("/setup/nickname", origin);
-    setupUrl.searchParams.set("next", next);
-    return NextResponse.redirect(setupUrl);
+    setupUrl.searchParams.set("next", visitorNext);
+    return redirectWithCookies(setupUrl);
   }
 
-  // visitorsレコードあり → もとのURLへ
-  return NextResponse.redirect(new URL(next, origin));
+  return redirectWithCookies(new URL(visitorNext, origin));
 }
