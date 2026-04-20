@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { OwnerCalendar } from "@/app/components/owner/OwnerCalendar";
 import { Button } from "@/app/components/ui/Button";
 import { logout } from "@/app/actions/auth";
-import type { Booking, Medium, Slot } from "@/app/types";
+import type { Booking, Medium, Slot, SlotStatus } from "@/app/types";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -17,7 +17,7 @@ export default async function DashboardPage() {
   // スロット一覧を予約詳細付きで取得
   const { data: slots, error } = await supabase
     .from("slots")
-    .select("id, date, hour, status, bookings(id, name, notes, medium, created_at)")
+    .select("id, date, hour, status, owner_label, bookings(id, name, notes, medium, created_at)")
     .eq("owner_id", user.id)
     .order("date")
     .order("hour");
@@ -48,8 +48,9 @@ export default async function DashboardPage() {
       id: s.id,
       date: s.date,
       hour: s.hour,
-      // DBのstatusはavailable/unavailableのみ。予約があればフロントで"booked"に派生
-      status: booking ? "booked" : s.status,
+      // bookingがあれば"booked"に派生。DBが直接"booked"のケース（オーナー手動）も保持
+      status: booking ? "booked" : (s.status as SlotStatus),
+      owner_label: s.owner_label ?? undefined,
       bookingCount: booking ? 1 : 0,
       booking,
     };
@@ -93,6 +94,10 @@ export default async function DashboardPage() {
             <span className="flex items-center gap-1">
               <span className="inline-block h-3 w-3 rounded-sm bg-blue-200 border border-blue-300" />
               予約あり
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="inline-block h-3 w-3 rounded-sm bg-red-200 border border-red-300" />
+              ブロック中
             </span>
           </div>
         </div>

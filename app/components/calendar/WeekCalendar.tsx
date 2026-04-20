@@ -12,6 +12,7 @@ type Props = {
   mode: "owner" | "booking";
   selectedSlotIds?: Set<string>;
   onSlotClick?: (slot: Slot) => void;
+  onOwnerBlock?: (slot: Slot) => void;
 };
 
 /** 日付文字列 "2026-04-13" を返す */
@@ -38,7 +39,7 @@ function getWeekDates(monday: Date): string[] {
   });
 }
 
-export function WeekCalendar({ slots, mode, selectedSlotIds, onSlotClick }: Props) {
+export function WeekCalendar({ slots, mode, selectedSlotIds, onSlotClick, onOwnerBlock }: Props) {
   const [monday, setMonday] = useState<Date>(() => getMondayOf(new Date()));
 
   const sunday = new Date(monday);
@@ -90,6 +91,7 @@ export function WeekCalendar({ slots, mode, selectedSlotIds, onSlotClick }: Prop
               mode={mode}
               selectedSlotIds={selectedSlotIds}
               onSlotClick={onSlotClick}
+              onOwnerBlock={onOwnerBlock}
             />
           ))}
         </div>

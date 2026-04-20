@@ -44,7 +44,7 @@ export default async function BookPage({ params }: Props) {
   // available（予約可）と booked（予約済み）を取得。unavailable（オーナーブロック）は除外
   const { data: slots, error } = await supabase
     .from("slots")
-    .select("id, date, hour, status")
+    .select("id, date, hour, status, owner_label")
     .eq("owner_id", owner.id)
     .in("status", ["available", "booked"])
     .order("date")
@@ -57,6 +57,7 @@ export default async function BookPage({ params }: Props) {
     date: s.date,
     hour: s.hour,
     status: s.status,
+    owner_label: s.owner_label ?? undefined,
   }));
 
   return (

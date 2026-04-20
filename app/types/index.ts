@@ -26,6 +26,8 @@ export type Slot = {
   /** 0-23 の時刻 */
   hour: number;
   status: SlotStatus;
+  /** オーナーが付けたラベル（公開） */
+  owner_label?: string | null;
   /** オーナーのみ参照する予約件数 */
   bookingCount?: number;
   /** オーナーのみ参照する予約詳細（status="booked"のときのみ存在） */

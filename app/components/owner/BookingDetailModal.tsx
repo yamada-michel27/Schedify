@@ -10,6 +10,7 @@ type Props = {
   slot: Slot;
   onClose: () => void;
   onCancel: (bookingId: string) => void;
+  onLabelSave: (slotId: string, label: string) => void;
 };
 
 function formatSlotLabel(slot: Slot): string {
@@ -19,9 +20,11 @@ function formatSlotLabel(slot: Slot): string {
   return `${month}/${day}（${["日", "月", "火", "水", "木", "金", "土"][date.getDay()]}）${String(slot.hour).padStart(2, "0")}:00〜${String(slot.hour + 1).padStart(2, "0")}:00`;
 }
 
-export function BookingDetailModal({ slot, onClose, onCancel }: Props) {
+export function BookingDetailModal({ slot, onClose, onCancel, onLabelSave }: Props) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [label, setLabel] = useState(slot.owner_label ?? "");
+  const [labelSaved, setLabelSaved] = useState(false);
   const booking = slot.booking!;
 
   const handleCancel = () => {
@@ -31,6 +34,19 @@ export function BookingDetailModal({ slot, onClose, onCancel }: Props) {
         onCancel(booking.id);
       } catch (e) {
         setError(e instanceof Error ? e.message : "取り消しに失敗しました");
+      }
+    });
+  };
+
+  const handleLabelSave = () => {
+    setError(null);
+    setLabelSaved(false);
+    startTransition(async () => {
+      try {
+        onLabelSave(slot.id, label);
+        setLabelSaved(true);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "保存に失敗しました");
       }
     });
   };
@@ -75,6 +91,26 @@ export function BookingDetailModal({ slot, onClose, onCancel }: Props) {
             </dd>
           </div>
         </dl>
+
+        {/* ラベル編集 */}
+        <div className="border-t pt-3">
+          <label className="block text-xs text-gray-500 mb-1">ラベル（公開・任意）</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={label}
+              onChange={(e) => { setLabel(e.target.value); setLabelSaved(false); }}
+              placeholder="例：打ち合わせ"
+              maxLength={30}
+              className="flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+              disabled={isPending}
+            />
+            <Button onClick={handleLabelSave} disabled={isPending}>
+              保存
+            </Button>
+          </div>
+          {labelSaved && <p className="text-xs text-green-600 mt-1">保存しました</p>}
+        </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 

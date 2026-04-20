@@ -11,6 +11,7 @@ type Props = {
   mode: "owner" | "booking";
   selectedSlotIds?: Set<string>;
   onSlotClick?: (slot: Slot) => void;
+  onOwnerBlock?: (slot: Slot) => void;
 };
 
 const DAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
@@ -43,6 +44,7 @@ export function DayColumn({
   mode,
   selectedSlotIds,
   onSlotClick,
+  onOwnerBlock,
 }: Props) {
   const today = isToday(date);
 
@@ -90,6 +92,7 @@ export function DayColumn({
                 mode={mode}
                 isSelected={selectedSlotIds?.has(slot.id)}
                 onClick={onSlotClick}
+                onOwnerBlock={onOwnerBlock}
               />
             </div>
           );
