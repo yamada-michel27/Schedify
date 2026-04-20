@@ -7,7 +7,6 @@ import { TimeColumn } from "./TimeColumn";
 import { DayColumn } from "./DayColumn";
 
 type Props = {
-  /** 表示する全スロット */
   slots: Slot[];
   mode: "owner" | "booking";
   selectedSlotIds?: Set<string>;
@@ -15,40 +14,36 @@ type Props = {
   onOwnerBlock?: (slot: Slot) => void;
 };
 
-/** 日付文字列 "2026-04-13" を返す */
 function toDateStr(date: Date): string {
-  return date.toISOString().split("T")[0];
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
-/** dateの週の月曜日を返す */
-function getMondayOf(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getDay(); // 0=日
-  const diff = (day + 6) % 7; // 月曜日までの差分
-  d.setDate(d.getDate() - diff);
+function getTodayStart(): Date {
+  const d = new Date();
   d.setHours(0, 0, 0, 0);
   return d;
 }
 
-/** 月曜日から7日分の日付文字列を返す */
-function getWeekDates(monday: Date): string[] {
+function getDates(start: Date): string[] {
   return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
     return toDateStr(d);
   });
 }
 
 export function WeekCalendar({ slots, mode, selectedSlotIds, onSlotClick, onOwnerBlock }: Props) {
-  const [monday, setMonday] = useState<Date>(() => getMondayOf(new Date()));
+  const [startDate, setStartDate] = useState<Date>(getTodayStart);
 
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
+  const endDate = new Date(startDate);
+  endDate.setDate(startDate.getDate() + 6);
 
-  const weekRange: WeekRange = { monday, sunday };
-  const weekDates = getWeekDates(monday);
+  const weekRange: WeekRange = { start: startDate, end: endDate };
+  const dates = getDates(startDate);
 
-  // 日付をキーにスロットをグルーピング
   const slotsByDate = new Map<string, Slot[]>();
   for (const slot of slots) {
     const list = slotsByDate.get(slot.date) ?? [];
@@ -56,34 +51,38 @@ export function WeekCalendar({ slots, mode, selectedSlotIds, onSlotClick, onOwne
     slotsByDate.set(slot.date, list);
   }
 
+  const todayStart = getTodayStart();
+  const maxStart = new Date(todayStart);
+  maxStart.setDate(todayStart.getDate() + 7);
+  const canGoNext = startDate < maxStart;
+
   const handlePrev = () => {
-    const d = new Date(monday);
+    const d = new Date(startDate);
     d.setDate(d.getDate() - 7);
-    setMonday(d);
+    setStartDate(d);
   };
 
   const handleNext = () => {
-    const d = new Date(monday);
+    if (!canGoNext) return;
+    const d = new Date(startDate);
     d.setDate(d.getDate() + 7);
-    setMonday(d);
+    setStartDate(d);
   };
 
   return (
     <div className="flex flex-col border rounded-lg overflow-hidden bg-white shadow-sm">
       <CalendarHeader
         weekRange={weekRange}
+        canGoPrev={true}
+        canGoNext={canGoNext}
         onPrev={handlePrev}
         onNext={handleNext}
       />
 
-      {/* カレンダーグリッド */}
       <div className="overflow-auto">
         <div className="grid min-w-max" style={{ gridTemplateColumns: `4rem repeat(7, 1fr)` }}>
-          {/* 時間軸 */}
           <TimeColumn />
-
-          {/* 7日分の列 */}
-          {weekDates.map((date) => (
+          {dates.map((date) => (
             <DayColumn
               key={date}
               date={date}

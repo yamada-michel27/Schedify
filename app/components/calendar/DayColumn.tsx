@@ -1,12 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { Slot } from "@/app/types";
 import { TimeSlot } from "./TimeSlot";
 
 type Props = {
-  /** "2026-04-13" 形式 */
   date: string;
-  /** この日の全スロット（hour 0-23） */
   slots: Slot[];
   mode: "owner" | "booking";
   selectedSlotIds?: Set<string>;
@@ -18,8 +17,7 @@ const DAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
 
 function getDayLabel(dateStr: string): string {
   const date = new Date(dateStr);
-  // getDay(): 0=日, 1=月...
-  const index = (date.getDay() + 6) % 7; // 月=0 に変換
+  const index = (date.getDay() + 6) % 7;
   return DAY_LABELS[index];
 }
 
@@ -38,6 +36,28 @@ function isToday(dateStr: string): boolean {
   );
 }
 
+function toLocalDateStr(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function isPastSlot(dateStr: string, hour: number): boolean {
+  const now = new Date();
+  const todayStr = toLocalDateStr(now);
+  if (dateStr < todayStr) return true;
+  if (dateStr === todayStr && hour < now.getHours()) return true;
+  return false;
+}
+
+// 各スロットの高さ (h-10 = 40px)
+const SLOT_HEIGHT = 40;
+
+function getCurrentTimeTopPx(now: Date): number {
+  return now.getHours() * SLOT_HEIGHT + (now.getMinutes() / 60) * SLOT_HEIGHT;
+}
+
 export function DayColumn({
   date,
   slots,
@@ -47,13 +67,21 @@ export function DayColumn({
   onOwnerBlock,
 }: Props) {
   const today = isToday(date);
-
-  // hour 0-23 の順でスロットをマップ
   const slotByHour = new Map(slots.map((s) => [s.hour, s]));
+
+  const [nowTopPx, setNowTopPx] = useState<number>(() =>
+    getCurrentTimeTopPx(new Date())
+  );
+
+  useEffect(() => {
+    if (!today) return;
+    const tick = () => setNowTopPx(getCurrentTimeTopPx(new Date()));
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, [today]);
 
   return (
     <div className="flex flex-col min-w-0">
-      {/* ヘッダー：曜日・日付 */}
       <div
         className={`
           sticky top-0 z-10 flex flex-col items-center justify-center
@@ -72,12 +100,20 @@ export function DayColumn({
         </span>
       </div>
 
-      {/* スロット列（0〜23時） */}
-      <div className="flex flex-col border-r">
+      <div className="relative flex flex-col border-r">
+        {today && (
+          <div
+            className="absolute left-0 right-0 z-10 flex items-center pointer-events-none"
+            style={{ top: nowTopPx }}
+          >
+            <div className="w-2 h-2 rounded-full bg-red-500 -ml-1 flex-shrink-0" />
+            <div className="flex-1 h-0.5 bg-red-500" />
+          </div>
+        )}
+
         {Array.from({ length: 24 }, (_, hour) => {
           const slot = slotByHour.get(hour);
           if (!slot) {
-            // データがない時間帯はグレーのプレースホルダー
             return (
               <div
                 key={hour}
@@ -90,6 +126,7 @@ export function DayColumn({
               <TimeSlot
                 slot={slot}
                 mode={mode}
+                isPast={isPastSlot(date, hour)}
                 isSelected={selectedSlotIds?.has(slot.id)}
                 onClick={onSlotClick}
                 onOwnerBlock={onOwnerBlock}

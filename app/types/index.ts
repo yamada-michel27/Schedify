@@ -34,10 +34,8 @@ export type Slot = {
   booking?: Booking;
 };
 
-/** 週ナビゲーション用の日付範囲 */
+/** カレンダーナビゲーション用の日付範囲 */
 export type WeekRange = {
-  /** 週の月曜日 */
-  monday: Date;
-  /** 週の日曜日 */
-  sunday: Date;
+  start: Date;
+  end: Date;
 };
