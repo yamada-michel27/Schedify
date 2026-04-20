@@ -38,7 +38,12 @@ export async function createBooking(
     })),
   );
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.message.includes("row-level security")) {
+      throw new Error("この予約枠は現在受け付けていません。別の日時をお選びください。");
+    }
+    throw new Error(error.message);
+  }
 
   revalidatePath("/book/[id]", "page");
 }
