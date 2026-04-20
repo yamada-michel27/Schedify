@@ -87,7 +87,7 @@ export default async function BookPage({ params }: Props) {
         <p className="mb-4 text-xs text-gray-400">
           予約者名：{visitor.nickname}
         </p>
-        <BookingCalendar slots={normalizedSlots} nickname={visitor.nickname} />
+        <BookingCalendar slots={normalizedSlots} nickname={visitor.nickname} bookingPagePath={`/book/${id}`} />
       </main>
     </div>
   );

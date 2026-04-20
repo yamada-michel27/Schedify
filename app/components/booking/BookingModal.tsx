@@ -13,7 +13,7 @@ type Props = {
   /** ログイン中の予約者のニックネーム */
   nickname: string;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (medium: Medium | "") => void;
 };
 
 function formatSlotLabel(slot: Slot): string {
@@ -54,7 +54,7 @@ export function BookingModal({ isOpen, selectedSlots, nickname, onClose, onSucce
         );
         setNotes("");
         setMedium("");
-        onSuccess();
+        onSuccess(medium);
       } catch (e) {
         setError(e instanceof Error ? e.message : "予約に失敗しました");
       }
