@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 /** 予約者：ニックネームを設定する（初回登録・更新共用） */
@@ -33,4 +34,26 @@ export async function setupNickname(nickname: string, next: string) {
   }
 
   redirect(destination);
+}
+
+/** 予約者：ニックネームを更新する（プロフィール画面用） */
+export async function updateNickname(nickname: string) {
+  const trimmed = nickname.trim();
+  if (!trimmed) throw new Error("ニックネームを入力してください");
+
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const { error } = await supabase
+    .from("visitors")
+    .update({ nickname: trimmed })
+    .eq("id", user.id);
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/profile");
 }

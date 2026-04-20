@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { BookingCalendar } from "@/app/components/booking/BookingCalendar";
 import type { Slot } from "@/app/types";
 
@@ -65,11 +66,17 @@ export default async function BookPage({ params }: Props) {
           <h1 className="text-lg font-semibold text-gray-900">Schedify</h1>
           <p className="text-sm text-gray-500">{owner.name} の予約ページ</p>
         </div>
-        <div className="text-right">
-          <p className="text-sm font-medium text-gray-800">
-            {visitor.nickname}
-          </p>
-          <p className="text-xs text-gray-500">{user.email}</p>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <p className="text-sm font-medium text-gray-800">{visitor.nickname}</p>
+            <p className="text-xs text-gray-500">{user.email}</p>
+          </div>
+          <Link
+            href="/profile"
+            className="rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+          >
+            プロフィール
+          </Link>
         </div>
       </header>
 
