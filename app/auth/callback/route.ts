@@ -71,17 +71,19 @@ export async function GET(request: NextRequest) {
         (user.user_metadata?.full_name as string | undefined) ??
         user.email!.split("@")[0];
 
-      await admin.from("owners").insert({ id: user.id, name });
+      const { error: insertError } = await admin.from("owners").insert({ id: user.id, name });
+      console.error("[callback] owners insert error:", insertError?.message ?? "none");
 
       const today = new Date();
       const end = new Date(today);
       end.setDate(end.getDate() + 13 * 7 - 1);
 
-      await admin.rpc("generate_slots", {
+      const { error: rpcError } = await admin.rpc("generate_slots", {
         p_owner_id: user.id,
         p_start: today.toISOString().split("T")[0],
         p_end: end.toISOString().split("T")[0],
       });
+      console.error("[callback] generate_slots error:", rpcError?.message ?? "none");
     }
 
     return redirectWithCookies(new URL("/dashboard", origin));
